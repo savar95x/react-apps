@@ -109,7 +109,7 @@ function crest(t, size = '') {
 let toastEl = null, toastTimer = 0;
 function toast(msg, action) {
   toastEl ||= document.body.appendChild(h('div', { class: 'toast', role: 'status' }));
-  toastEl.replaceChildren(h('span', {}, msg), action ? h('button', { onclick: () => { action.run(); toastEl.classList.remove('show'); } }, action.label) : null);
+  toastEl.replaceChildren(...[h('span', {}, msg), action && h('button', { onclick: () => { action.run(); toastEl.classList.remove('show'); } }, action.label)].filter(Boolean));
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), action ? 6000 : 3500);
@@ -341,7 +341,7 @@ function following(main) {
   main.append(h('p', { class: 'sub' }, s.follows.length ? `${s.follows.length} team${s.follows.length === 1 ? '' : 's'}` : 'Get reminders for every match of a team, or pick "Big games only".'));
 
   // Search
-  const input = h('input', { id: 'q', type: 'search', placeholder: 'Club, country or player', value: ui.query, autocomplete: 'off', oninput: (e) => onSearch(e.target.value) });
+  const input = h('input', { id: 'q', type: 'text', enterkeyhint: 'search', placeholder: 'Club, country or player', value: ui.query, autocomplete: 'off', oninput: (e) => onSearch(e.target.value) });
   main.append(h('div', { class: 'search' }, icon('search'), input,
     ui.query ? h('button', { class: 'icon-btn ghost clear', title: 'Clear', onclick: () => { onSearch(''); } }, icon('close')) : null));
   if (ui.query.trim()) main.append(searchResults());
@@ -401,7 +401,7 @@ function following(main) {
   const chip = (t) => h('span', { class: 'bigteam' }, crest(t), tname(t), h('button', { title: `Remove ${t.name}`, onclick: () => Store.removeBig(t) }, icon('close')));
   if (club.length) main.append(h('div', { class: 'bigteams' }, club.map(chip)));
   if (nat.length) main.append(h('div', { class: 'bigteams', style: { marginTop: '6px' } }, nat.map(chip)));
-  const bigInput = h('input', { id: 'bq', type: 'search', placeholder: 'Add a big team', value: ui.bigQuery, autocomplete: 'off', oninput: (e) => { ui.bigQuery = e.target.value; rerender(); } });
+  const bigInput = h('input', { id: 'bq', type: 'text', placeholder: 'Add a big team', value: ui.bigQuery, autocomplete: 'off', oninput: (e) => { ui.bigQuery = e.target.value; rerender(); } });
   main.append(h('div', { class: 'search', style: { marginTop: '12px' } }, icon('add'), bigInput));
   if (ui.bigQuery.trim()) {
     const hits = findTeams(ui.bigQuery).filter((t) => !Store.isBigTeam(t)).slice(0, 6);
@@ -484,8 +484,7 @@ function searchResults() {
 
 function settings(main) {
   const st = s.settings, ds = Drive.state, use = Store.usage();
-  main.append(h('div', { class: 'head' }, h('h1', {}, 'Settings')));
-  main.append(h('p', { class: 'sub' }, ''));
+  main.append(h('div', { class: 'head', style: { marginBottom: '8px' } }, h('h1', {}, 'Settings')));
 
   // Account & sync
   main.append(h('div', { class: 'section-title' }, 'Sync'));

@@ -242,16 +242,6 @@ export function refresh() {
     const to = new Date(now.getTime() + st.lookAheadDays * D);
     let error = null, result = null;
     try {
-      if (st.source !== 'FOOTBALL_DATA') {
-        try { result = [await Src.espnMatches(from, to, (p) => { s.progress = p; emit('progress'); }), 'ESPN']; } catch (e) { error = e.message || 'ESPN failed'; }
-      }
-      if (!result && st.source !== 'ESPN' && st.fdToken.trim()) {
-        try { result = [await Src.fdMatches(st.fdToken, from, to), 'football-data.org']; } catch (e) {
-          error = [400, 401, 403].includes(e.status) ? 'football-data.org rejected the token' : e.status === 429 ? 'football-data.org rate limit, try again in a minute' : e.message || 'football-data.org failed';
-        }
-      } else if (!result && st.source === 'FOOTBALL_DATA') {
-        error = 'Add a football-data.org token in Settings';
-      }
       const jobs = [];
       if (!s.catalog.length || Date.now() - s.catalogAt > 7 * D) {
         jobs.push(Src.espnTeams().then((teams) => { if (teams.length > 50) { s.catalog = teams; s.catalogAt = Date.now(); write('catalog', teams); write('catalogAt', s.catalogAt); } }).catch(() => {}));
@@ -262,7 +252,16 @@ export function refresh() {
       if (st.nationTopN > 0 && Date.now() - s.nationAt > 7 * D) {
         jobs.push(Src.nationElo().then((r) => { s.nations = r; s.nationAt = Date.now(); write('nations', r); write('nationAt', s.nationAt); cfgCache = null; }).catch(() => {}));
       }
-      await Promise.all(jobs);
+      if (st.source !== 'FOOTBALL_DATA') {
+        try { result = [await Src.espnMatches(from, to, (p) => { s.progress = p; emit('progress'); }), 'ESPN']; } catch (e) { error = e.message || 'ESPN failed'; }
+      }
+      if (!result && st.source !== 'ESPN' && st.fdToken.trim()) {
+        try { result = [await Src.fdMatches(st.fdToken, from, to), 'football-data.org']; } catch (e) {
+          error = [400, 401, 403].includes(e.status) ? 'football-data.org rejected the token' : e.status === 429 ? 'football-data.org rate limit, try again in a minute' : e.message || 'football-data.org failed';
+        }
+      } else if (!result && st.source === 'FOOTBALL_DATA') {
+        error = 'Add a football-data.org token in Settings';
+      }
       if (result) {
         const [list, source] = result;
         s.matches = list.sort((a, b) => a.kickoff - b.kickoff);
@@ -272,6 +271,9 @@ export function refresh() {
         s.sync = { ...s.sync, error: error || "Couldn't update fixtures" };
       }
       write('sync', s.sync);
+      // Fixtures first; the team list and ratings land when they land (ClubElo can be slow).
+      s.syncing = false; cfgCache = null; emit('synced');
+      await Promise.all(jobs);
       return result ? null : s.sync.error;
     } finally {
       s.syncing = false; running = null; cfgCache = null; emit('synced');
