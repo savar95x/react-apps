@@ -15,6 +15,29 @@
     {
       "source": "/breathe/:path*",
       "destination": "https://breathe-savar95x.vercel.app/breathe/:path*"
+    },
+    {
+      "source": "/regista-web/x/espn/:path*",
+      "destination": "https://site.api.espn.com/:path*"
+    },
+    {
+      "source": "/regista-web/x/clubelo/:path*",
+      "destination": "https://api.clubelo.com/:path*"
+    },
+    {
+      "source": "/regista-web/x/elonat/:path*",
+      "destination": "https://www.eloratings.net/:path*"
+    },
+    {
+      "source": "/regista-web/x/fd/:path*",
+      "destination": "https://api.football-data.org/:path*"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/regista-web",
+      "destination": "/regista-web/",
+      "permanent": true
     }
   ]
 }
